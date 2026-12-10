@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hushwater: Final Game Design Document</title>
+<style>
+@font-face { font-family: "Special Elite"; src: url("../../Assets/Resources/Hushwater/Fonts/SpecialElite.ttf"); }
+@font-face { font-family: "IM Fell SC"; src: url("../../Assets/Resources/Hushwater/Fonts/IMFellEnglishSC.ttf"); }
+@font-face { font-family: "IM Fell"; src: url("../../Assets/Resources/Hushwater/Fonts/IMFellEnglish.ttf"); }
+@page { size: Letter; margin: 0.7in 0.75in 0.8in; }
+:root { --night:#0E1416; --lake:#2E6B6E; --silt:#6B6450; --rust:#A8402C; --lantern:#F0C36A; --ink:#1d2224; --rule:#c9c3b3; }
+* { box-sizing: border-box; }
+body { font-family: Georgia, "Times New Roman", serif; font-size: 10.5pt; line-height: 1.45; color: var(--ink); margin: 0; }
+h1, h2, h3 { font-family: "IM Fell SC", Georgia, serif; font-weight: normal; color: var(--night); }
+h1 { font-size: 26pt; margin: 0 0 4pt; }
+h2 { font-size: 18pt; border-bottom: 2px solid var(--lake); padding-bottom: 3pt; margin: 0 0 10pt; page-break-after: avoid; }
+h3 { font-size: 12.5pt; margin: 12pt 0 4pt; color: var(--lake); page-break-after: avoid; }
+p { margin: 0 0 7pt; }
+section { page-break-before: auto; margin-top: 20pt; }
+section.brk { page-break-before: always; margin-top: 0; }
+.cover { height: 9.2in; display: flex; flex-direction: column; justify-content: center; text-align: center; page-break-before: auto; }
+.cover .title { font-family: "IM Fell SC", serif; font-size: 58pt; color: var(--night); }
+.cover .tag { font-family: "IM Fell", serif; font-style: italic; font-size: 16pt; color: var(--rust); margin-bottom: 24pt; }
+.cover .meta { font-family: "Special Elite", monospace; font-size: 11pt; color: var(--silt); line-height: 1.8; }
+.cover img { width: 100%; margin: 18pt 0; border: 1px solid var(--rule); }
+figure { margin: 8pt 0 12pt; page-break-inside: avoid; }
+figure img, figure svg { width: 100%; display: block; border: 1px solid var(--rule); }
+figure img { height: 2.25in; object-fit: cover; }
+.row figure img { height: 1.75in; }
+.cover img { height: 3.6in; object-fit: cover; }
+figcaption { font-size: 8.8pt; color: #555; margin-top: 3pt; font-style: italic; }
+figcaption b { font-style: normal; color: var(--ink); }
+.row { display: flex; gap: 12pt; }
+.row > figure { flex: 1; }
+table { width: 100%; border-collapse: collapse; font-size: 9.3pt; margin: 4pt 0 10pt; }
+tr { page-break-inside: avoid; }
+th { font-family: "Special Elite", monospace; font-weight: normal; font-size: 8.6pt; text-align: left; background: var(--night); color: var(--lantern); padding: 4pt 6pt; }
+td { padding: 3.5pt 6pt; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tr:nth-child(even) td { background: #f6f4ee; }
+.tag-i, .tag-c, .tag-p, .tag-a { font-family: "Special Elite", monospace; font-size: 8pt; padding: 1pt 5pt; border-radius: 3pt; white-space: nowrap; }
+.tag-i { background: #d9ead9; color: #1f5a2a; }
+.tag-c { background: #fbecc8; color: #7a5300; }
+.tag-p { background: #dde7f0; color: #234a6b; }
+.tag-a { background: #f1d6d0; color: #7d2414; }
+.callout { border-left: 3px solid var(--rust); background: #faf6ee; padding: 6pt 10pt; margin: 6pt 0 10pt; font-size: 9.8pt; }
+ul { margin: 0 0 8pt; padding-left: 16pt; } li { margin-bottom: 2pt; }
+.toc { font-size: 11pt; line-height: 1.9; } .toc span { float: right; color: var(--silt); }
+.small { font-size: 8.8pt; color: #555; }
+code { font-family: Menlo, monospace; font-size: 8.6pt; background: #f1efe8; padding: 0 3pt; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="title">Hushwater</div>
+  <div class="tag">The water took the town. It did not take him.</div>
+  <img src="img/cover.jpg" alt="The Sexton grabbing Nell"><div class="small" style="font-style:italic;margin-top:-12pt;margin-bottom:14pt">Caught: the Sexton's grab, captured in-game.</div>
+  <div class="meta">FINAL GAME DESIGN DOCUMENT · FIRST-PERSON STEALTH HORROR<br>
+  Unity 6 (6000.6.1f1) · C# · PC, keyboard &amp; mouse or gamepad<br>
+  Team: Youdahe &amp; Ibraheem · December 2026</div>
+</div>
+
+<section class="brk">
+<h2>Contents</h2>
+<div class="toc">
+1. Concept and overview<br>
+2. Gameplay and mechanics<br>
+3. The Sexton: enemy design<br>
+4. World, levels and entities<br>
+5. UX, art and audio<br>
+6. What we built, changed, planned and abandoned<br>
+7. Design reasoning and lessons<br>
+8. Team, contributions and credits
+</div>
+<div class="callout"><b>About the images.</b> Every screenshot in this document is a real capture from the finished Unity build, recorded in-engine at 1920×1080. Most were taken with the HUD hidden so the scene reads clearly; where a figure is a diagram we drew for this document, its caption says so. The game contains no concept art. All 3D props and textures that we did not make ourselves are listed in Section 8.</div>
+</section>
+
+<section class="brk">
+<h2>1. Concept and overview</h2>
+<p><b>Hushwater</b> is a first-person stealth-horror game set in a mill town that a drought has pulled back out of a reservoir. In 1953 the Colter Valley Power Authority flooded the valley and recorded that everyone had been evacuated. The player is Nell Varga, a state hydrologist whose late grandfather's tapes say the record is a lie. Over five nights she rows into the exposed town to photograph what was left behind, recover pages of the parish register, and find her grandfather's tapes, then transmits the proof from the dam's radio room before the rains refill the lake.</p>
+<p>The town is not empty. <b>The Sexton</b>, Abel Crane, still walks the streets with his hook and his bell. He is blind and cannot be killed, and he hunts entirely by sound. That gives the game its central tension: <i>every action that moves the mission forward also makes the noise he hunts by.</i></p>
+<table>
+<tr><th>Genre</th><td>First-person stealth horror, single player</td><th>Platform</th><td>PC (macOS / Windows), mouse &amp; keyboard or Xbox-layout gamepad</td></tr>
+<tr><th>Audience</th><td>13+. Tension, no gore. Fans of stealth and mystery games</td><th>Length</th><td>5 nights, roughly 1–2 hours in the current build</td></tr>
+</table>
+<h3>Player goals</h3>
+<ul>
+<li><b>Short term:</b> cross a street without being heard, reach the next piece of evidence, and get back to the boat before dawn.</li>
+<li><b>Medium term:</b> meet each night's evidence target to unlock the next night.</li>
+<li><b>Long term:</b> transmit the evidence on Night 5. How much extra evidence you found decides which of four endings you get.</li>
+</ul>
+<h3>Design pillars</h3>
+<ol>
+<li><b>Sound is both enemy and tool.</b> Every threat is heard first, and every escape uses sound on purpose.</li>
+<li><b>Nothing is safe twice.</b> The water rises each night, and the Sexton learns where you like to hide.</li>
+<li><b>The town is the witness.</b> Set tables, shoes by the door, names carved in pews.</li>
+<li><b>Dread over shock.</b> Long silences, and a hunter you can hear coming.</li>
+<li><b>Pity the monster.</b> The evidence slowly shows he was trying to save the town.</li>
+</ol>
+<figure><img src="img/walk.jpg" alt="Millrow street at night"><figcaption><b>Figure 1.</b> Night 1, Millrow. A golden column marks a photo scene (right); the Sexton is on the left, by the barred door. In-game capture, brightened for print.</figcaption></figure>
+</section>
+
+<section>
+<h2>2. Gameplay and mechanics</h2>
+<h3>The core loop</h3>
+<figure>
+<svg viewBox="0 0 760 210" xmlns="http://www.w3.org/2000/svg" font-family="Georgia" font-size="13">
+<defs><marker id="ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#2E6B6E"/></marker></defs>
+<rect width="760" height="210" fill="#fbfaf6"/>
+<g fill="#0E1416" stroke="#2E6B6E" stroke-width="2">
+<rect x="20" y="80" width="120" height="48" rx="6"/><rect x="180" y="80" width="120" height="48" rx="6"/><rect x="340" y="80" width="130" height="48" rx="6"/><rect x="510" y="80" width="110" height="48" rx="6"/><rect x="640" y="80" width="105" height="48" rx="6"/>
+<rect x="340" y="10" width="130" height="44" rx="6" stroke="#A8402C"/><rect x="340" y="155" width="130" height="44" rx="6" stroke="#A8402C"/>
+</g>
+<g fill="#F0C36A" text-anchor="middle">
+<text x="80" y="109">Row in at dusk</text><text x="240" y="109">Scout quietly</text><text x="405" y="109">Take evidence</text><text x="565" y="109">Row out</text><text x="692" y="102">Boat: save,</text><text x="692" y="118">upgrade</text>
+<text x="405" y="37">Noise</text><text x="405" y="182">Hide · Lure · Run</text>
+</g>
+<g stroke="#2E6B6E" stroke-width="2" fill="none" marker-end="url(#ar)">
+<path d="M140 104 H176"/><path d="M300 104 H336"/><path d="M470 104 H506"/><path d="M620 104 H636"/>
+<path d="M405 80 V58"/><path d="M470 32 C560 32 560 178 474 178"/><path d="M340 178 C260 178 240 150 240 132"/>
+<path d="M692 128 C692 205 80 205 80 132"/>
+</g>
+<text x="560" y="72" font-size="11" fill="#A8402C">the Sexton hears</text>
+<text x="380" y="204" font-size="11" fill="#6B6450">next night: the lake is higher</text>
+</svg>
+<figcaption><b>Figure 2.</b> Core loop (diagram drawn for this document). Evidence is loud, so every objective feeds the chase.</figcaption></figure>
+<h3>Noise is the currency</h3>
+<p>Every sound in the game is one <i>noise pulse</i>: a position, a radius and a kind. Footsteps, doors, the camera, thrown bottles and the player's real microphone all go through the same function, so one set of hearing rules covers everything. The radii come straight from our original design table:</p>
+<table>
+<tr><th>Action</th><th>Radius</th><th>Action</th><th>Radius</th></tr>
+<tr><td>Creeping (crouched)</td><td>2 m</td><td>Cranking the lantern</td><td>12 m (7 m geared)</td></tr>
+<tr><td>Photo, no flash</td><td>4 m</td><td>Sprinting</td><td>18 m</td></tr>
+<tr><td>Walking</td><td>6 m (4 m felt boots)</td><td>Photo with flash</td><td>20 m</td></tr>
+<tr><td>Walking in deep mud</td><td>10 m</td><td>Forcing a door or cabinet</td><td>25 m</td></tr>
+<tr><td>Thrown bottle / handbell (lure)</td><td>22 m</td><td>Gasp (breath ran out)</td><td>30 m</td></tr>
+</table>
+<p>Each wall between the sound and the Sexton halves its reach, and the difficulty setting scales his hearing (0.75× Still Water, 1.0× Standard, 1.3× Undertow).</p>
+<h3>Player abilities</h3>
+<table>
+<tr><th>Ability</th><th>Control</th><th>What it does</th></tr>
+<tr><td>Creep</td><td>Ctrl / C (toggle)</td><td>Slow, nearly silent (2 m). Leaves no grooves in mud and never wakes Silt Hands.</td></tr>
+<tr><td>Hold breath</td><td>Space</td><td>30 s of silence (40 s with Diver's Lungs). Running out forces a 30 m gasp. Required to survive a search.</td></tr>
+<tr><td>Photograph</td><td>E at a scene, or RMB + LMB</td><td>12 exposures a night. Flash makes dark scenes come out but costs 20 m of noise.</td></tr>
+<tr><td>Throw</td><td>Q</td><td>Bottle or handbell lands 22 m of noise somewhere else, and he walks to it.</td></tr>
+<tr><td>Hide</td><td>E</td><td>Wardrobes, pews and the jetty. He checks the spot you use most first.</td></tr>
+<tr><td>Lantern</td><td>F (crank), L (dim)</td><td>Light runs down; cranking is 12 m of noise. Dimming scatters moths.</td></tr>
+</table>
+<h3>Win and lose</h3>
+<p><b>Win a night:</b> reach the boat with at least one new piece of evidence; the next night opens once that night's target is met. <b>Lose a night:</b> Vitality reaches 0, or he lands a full grab (knockdown on Still Water/Standard, night lost on Undertow). The player restarts at the last lantern post they lit, or returns to the boat and forfeits what they found that night.</p>
+</section>
+
+<section>
+<h2>3. The Sexton: enemy design</h2>
+<p>The Sexton is a state machine driven only by sound. He never uses sight, and the HUD never shows his position in the original design (see Section 6 for the minimap change). We use Unity's NavMesh for movement and bake it at runtime after the town is generated.</p>
+<figure>
+<svg viewBox="0 0 760 250" xmlns="http://www.w3.org/2000/svg" font-family="Georgia" font-size="13">
+<defs><marker id="a2" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#6B6450"/></marker></defs>
+<rect width="760" height="250" fill="#fbfaf6"/>
+<g stroke-width="2" fill="#0E1416">
+<rect x="20" y="100" width="120" height="50" rx="25" stroke="#2E6B6E"/>
+<rect x="215" y="100" width="130" height="50" rx="25" stroke="#F0C36A"/>
+<rect x="420" y="100" width="110" height="50" rx="25" stroke="#A8402C"/>
+<rect x="605" y="30" width="130" height="50" rx="25" stroke="#6B6450"/>
+<rect x="605" y="170" width="130" height="50" rx="25" stroke="#6B6450"/>
+</g>
+<g fill="#F0C36A" text-anchor="middle">
+<text x="80" y="130">PATROL</text><text x="280" y="130">INVESTIGATE</text><text x="475" y="130">HUNT</text><text x="670" y="60">SEARCH</text><text x="670" y="200">TOLL</text>
+</g>
+<g stroke="#6B6450" stroke-width="1.8" fill="none" marker-end="url(#a2)">
+<path d="M140 118 H211"/><path d="M345 118 H416"/><path d="M530 112 C570 90 580 70 601 60"/><path d="M530 138 C570 160 580 180 601 190"/>
+<path d="M605 45 C400 0 150 20 80 96"/><path d="M605 205 C400 250 150 230 80 154"/><path d="M215 140 C180 165 120 165 90 154"/>
+</g>
+<g font-size="11" fill="#333">
+<text x="148" y="110">2 sounds / 5 s</text><text x="352" y="110">3rd sound</text><text x="540" y="78">lost her nearby</text><text x="540" y="182">she got &gt;20 m away</text>
+<text x="300" y="16">gives up: one bar of the hymn</text><text x="300" y="244">bell stops after 30 s</text><text x="98" y="178">nothing found</text>
+</g>
+</svg>
+<figcaption><b>Figure 3.</b> The Sexton's states (diagram drawn for this document). A lure (bottle or handbell) sends him straight to Investigate.</figcaption></figure>
+<table>
+<tr><th>State</th><th>Trigger</th><th>Behaviour</th></tr>
+<tr><td>Patrol</td><td>Default</td><td>Walks a route that links the evidence sites. Every photo Nell takes is added to his route, so the more she collects, the more he guards.</td></tr>
+<tr><td>Investigate</td><td>2 sounds within 5 s, or any lure</td><td>Walks to the sound, stops, and sweeps his hook through the mud. If the hook touches Nell's grooves, he follows the trail.</td></tr>
+<tr><td>Hunt</td><td>3 sounds within 5 s</td><td>Runs at the latest sound. Swipes at 2 m (20/35/50 damage), grabs at 1 m.</td></tr>
+<tr><td>Search</td><td>Lost her nearby</td><td>Feels inside every hiding spot within 10 m, her most-used spot first. She survives only while holding her breath.</td></tr>
+<tr><td>Toll</td><td>She escaped beyond 20 m in a hunt</td><td>Rings his bell for 30 s and hears nothing at all: a window to move.</td></tr>
+</table>
+<p><b>Barred doors.</b> If a barred door stands between him and a sound, he walks to it and smashes it. Players can bait him into opening doors they can't force quietly themselves.</p>
+<div class="row">
+<figure><img src="img/sexton.jpg" alt="The Sexton close up"><figcaption><b>Figure 4.</b> The Sexton on patrol, built from primitives at runtime by <code>SextonBody</code>. In-game capture, free camera.</figcaption></figure>
+<figure><img src="img/noise.jpg" alt="Noise debug view"><figcaption><b>Figure 5.</b> The F3 noise debug view: each footstep's pulse ring, and whether he heard it. In-game capture.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>4. World, levels and entities</h2>
+<h3>The town</h3>
+<p>The town runs north from the lake up a single valley road, in three districts. Every building, prop, puddle and lantern post is generated in code by <code>TownBuilder</code> when a night starts. Behind the main road we added back lanes with a second row of buildings so the town has alternative routes and doesn't play like a corridor.</p>
+<table>
+<tr><th>District</th><th>Landmarks</th><th>Role</th></tr>
+<tr><td>Millrow (south)</td><td>The Mill, family houses, the jetty, mud pools</td><td>Tutorial streets. Floods on Night 3 and must be swum on one breath.</td></tr>
+<tr><td>Chapel Hill (middle)</td><td>Chapel, bell tower, graveyard, school, crypt</td><td>The heart of the story. Barred tower door; Silt Hands in the graveyard.</td></tr>
+<tr><td>The Dam Works (north)</td><td>Lock-keeper's house, pump house, spillway, radio room</td><td>The finale. Flooded culvert, spillway wheel, transmitter.</td></tr>
+</table>
+<figure><img src="img/aerial.jpg" alt="Aerial view of the town"><figcaption><b>Figure 6.</b> Looking north over Millrow from above, Night 2. In-game capture, free camera, brightened for print.</figcaption></figure>
+<h3>The five nights</h3>
+<table>
+<tr><th>Night</th><th>Open districts</th><th>Evidence target</th><th>New pressure</th></tr>
+<tr><td>1</td><td>Millrow</td><td>3 photos</td><td>Learn to move quietly. He is heard, never seen.</td></tr>
+<tr><td>2</td><td>Millrow, Chapel Hill</td><td>2 photos, 2 register pages</td><td>The Congregation and Silt Hands. First real chase.</td></tr>
+<tr><td>3</td><td>All three</td><td>3 pages, 1 tape</td><td>Lower Millrow floods (swim it). Lantern Moths. Eels.</td></tr>
+<tr><td>4</td><td>Chapel Hill, Dam Works</td><td>The bell-tower photo</td><td>His route includes every site you took evidence from.</td></tr>
+<tr><td>5</td><td>The Dam Works</td><td>Transmit for 90 s</td><td>He hunts nonstop. The chapel bell tolls every 60 s and drowns all sound.</td></tr>
+</table>
+<p>The shoreline, and the boat with it, moves north each night (<code>TownLayout.Shoreline</code>), so routes the player relied on disappear underwater. This is our answer to the pillar "nothing is safe twice".</p>
+</section>
+
+<section>
+<h3>Entities</h3>
+<table>
+<tr><th>Entity</th><th>Rules</th><th>Why it exists</th></tr>
+<tr><td>The Congregation</td><td>Silt-covered residents. Never move while watched; turn toward any light within 8 m; lit for 3 s they wail (30 m).</td><td>Turns the lantern, your comfort, into a risk.</td></tr>
+<tr><td>Silt Hands</td><td>Rise from deep mud when you walk (not creep) through; grip 4 s with damage each second; each tap to break free is noise.</td><td>Punishes rushing through mud.</td></tr>
+<tr><td>Lantern Moths (Night 3+)</td><td>Drawn to your lantern from 15 m, drain its charge, hiss at 10 m.</td><td>Forces the player to walk in the dark.</td></tr>
+<tr><td>Eels</td><td>Only underwater. A bite costs 5 s of breath, not health.</td><td>Makes the flooded route tense without alerting him.</td></tr>
+<tr><td>Lantern posts</td><td>Hold F to light (12 m of noise). You respawn at the last one lit. 4 / 3 / 1 per district by difficulty.</td><td>Checkpoints that cost noise to earn.</td></tr>
+<tr><td>Pickups</td><td>Bottles, handbells, smelling salts (+25 Vitality), oilcloth wraps (silent steps 25 s), lamp oil, flash bulbs, and salvage (brass, wire, lens).</td><td>Every tool buys silence or distraction; Nell has no weapon.</td></tr>
+</table>
+<div class="row">
+<figure><img src="img/flood.jpg" alt="Flooded Millrow"><figcaption><b>Figure 7.</b> Night 3: swimming through flooded Lower Millrow on one breath. In-game capture.</figcaption></figure>
+<figure><img src="img/night5.jpg" alt="The Dam Works on Night 5"><figcaption><b>Figure 8.</b> Night 5: inside a Dam Works building, a register page glowing by the wall. In-game capture.</figcaption></figure>
+</div>
+<h3>Evidence and the endings</h3>
+<p>The run holds 18 register pages, 6 of Emil's tapes and 6 photographs. Each night's target is the minimum; anything extra counts toward the ending. On Night 5 the player may also open the spillway to wash the Sexton away, which floods their own route home.</p>
+<table>
+<tr><th>Ending</th><th>Condition</th><th>Outcome</th></tr>
+<tr><td>The Record</td><td>Transmitted, but fewer than 15 pages or 6 tapes</td><td>The story airs and is denied.</td></tr>
+<tr><td>The Roll Call</td><td>15+ pages, all 6 tapes, spillway opened</td><td>Every name is read on the radio. The bell stops.</td></tr>
+<tr><td>Brought In</td><td>15+ pages, all 6 tapes, spillway shut</td><td>Nell rings the bell herself; he walks into the water with the Congregation.</td></tr>
+<tr><td>Silence</td><td>Dawn comes before the transmission ends</td><td>The town and the proof go back under.</td></tr>
+</table>
+</section>
+
+<section>
+<h2>5. UX, art and audio</h2>
+<h3>HUD and information</h3>
+<p>The HUD shows only what Nell could know: Vitality, Breath, the dawn timer, exposures and evidence. The Sexton is tracked by ear. His sounds appear as directional captions such as <i>[FAST KNOCKING] · behind you, close</i>, which also makes the game playable for deaf and hard-of-hearing players. A "What to do" checklist with live counts, a gold on-screen marker to the nearest needed evidence, and a five-page illustrated How to Play screen were added so players always know where to go next (Sections 6 and 7).</p>
+<p>Menus: main menu (Continue, New Game, How to Play, Settings, Quit), pause menu, journal and map (Tab), boat screen (develop photos, play tapes, buy upgrades) and the ending screen. Settings cover difficulty, volume, brightness, look sensitivity, captions, sound ripples, microphone device and sensitivity, and the Sexton minimap dot. Everything works with mouse or gamepad.</p>
+<h3>Art direction</h3>
+<p>A narrow palette: silt grey and drowned teal, with lantern amber as the only warm colour, so light always feels precious and dangerous. The UI uses Special Elite (typewriter) and IM Fell English (period print) to feel like a surveyor's field notes.</p>
+<table><tr>
+<td style="background:#0E1416;color:#F0C36A">Night #0E1416</td><td style="background:#2E6B6E;color:#fff">Lake #2E6B6E</td><td style="background:#6B6450;color:#fff">Silt #6B6450</td><td style="background:#A8402C;color:#fff">Rust #A8402C</td><td style="background:#F0C36A">Lantern #F0C36A</td>
+</tr></table>
+<p>All geometry is built in code from Unity primitives plus five CC0 models and five CC0 texture sets from Poly Haven. The Sexton's 2.4 m body (robe, hook, bell, clapper) is assembled from primitives and animated procedurally: stride, hook sweep, the grab and the kill.</p>
+<h3>Audio</h3>
+<ul>
+<li><b>No music while exploring</b>, only wind, drips and the lake. A detuned organ hymn fades in during hunts.</li>
+<li><b>Every sound is generated in code</b> (<code>ProceduralSounds</code>): footsteps, the clapper, his bell, the shutter, the organ. Slow knocks mean he is patrolling; fast knocks mean he is hunting.</li>
+<li><b>Real microphone:</b> the player's own voice is in-game noise. The first 3 s calibrate to the room; anything louder becomes a noise pulse of up to 30 m. A MIC meter shows the level.</li>
+</ul>
+<figure><img src="img/crane.jpg" alt="Chapel Hill"><figcaption><b>Figure 9.</b> Stepping off the boat onto the jetty at the start of Night 1. In-game capture.</figcaption></figure>
+</section>
+
+<section class="brk">
+<h2>6. What we built, changed, planned and abandoned</h2>
+<p><span class="tag-i">BUILT</span> matches the original design. <span class="tag-c">CHANGED</span> is in the game but differs from the original plan. <span class="tag-p">PLANNED</span> was designed but not built in time. <span class="tag-a">ABANDONED</span> was dropped on purpose.</p>
+<table>
+<tr><th>Feature</th><th>Status</th><th>Notes</th></tr>
+<tr><td>Noise pulse system and the radii table</td><td><span class="tag-i">BUILT</span></td><td>All doc values; lure, splash and generator radii are ours.</td></tr>
+<tr><td>Sexton: patrol, investigate, hunt, search, toll</td><td><span class="tag-i">BUILT</span></td><td>2-and-3 sound rule, wall muffling, door smashing, favourite hiding spot.</td></tr>
+<tr><td>Mud grooves he follows with his hook</td><td><span class="tag-c">CHANGED</span></td><td>Stored as a list of footprints, not painted into a texture as planned. Same gameplay, simpler code.</td></tr>
+<tr><td>Five nights, three districts, rising lake</td><td><span class="tag-i">BUILT</span></td><td>Shoreline and lake height per night in <code>TownLayout</code>.</td></tr>
+<tr><td>Modular 12×12 m street tiles with flooded variants</td><td><span class="tag-c">CHANGED</span></td><td>The town is generated directly in code; the lake plane rises instead of swapping tiles.</td></tr>
+<tr><td>Congregation, Silt Hands, Lantern Moths, Eels</td><td><span class="tag-i">BUILT</span></td><td>Doc rules; rest periods and shifting are ours.</td></tr>
+<tr><td>Camera, lantern, pickups, upgrades, boat, save</td><td><span class="tag-i">BUILT</span></td><td>All six upgrades. Saves at the boat (PlayerPrefs).</td></tr>
+<tr><td>Taking photos by aiming the camera</td><td><span class="tag-c">CHANGED</span></td><td>Aiming still works, but E beside a scene now takes the photo for you. Testers found aiming too fiddly.</td></tr>
+<tr><td>Night 5: radio, bell every 60 s, spillway; four endings</td><td><span class="tag-i">BUILT</span></td><td></td></tr>
+<tr><td>Difficulty table (hearing, damage, dawn, posts, caches)</td><td><span class="tag-i">BUILT</span></td><td>Exact doc values.</td></tr>
+<tr><td>Gamepad support</td><td><span class="tag-i">BUILT</span></td><td>Xbox layout; axes mapped for Windows.</td></tr>
+<tr><td>Guide checklist, evidence beacons, gold marker</td><td><span class="tag-c">CHANGED</span></td><td>New. Added so players always know where the next objective is.</td></tr>
+<tr><td>Minimap showing the Sexton</td><td><span class="tag-c">CHANGED</span></td><td>New, and against the original "never on a map" rule. Can be turned off in Settings.</td></tr>
+<tr><td>Real microphone as noise</td><td><span class="tag-c">CHANGED</span></td><td>New. Supports AirPods at 24 kHz.</td></tr>
+<tr><td>Blender models, custom rig, Substance textures</td><td><span class="tag-p">PLANNED</span></td><td>Primitives plus Poly Haven CC0 assets instead.</td></tr>
+<tr><td>FMOD Studio 3D audio with occlusion</td><td><span class="tag-p">PLANNED</span></td><td>Unity AudioSources with procedural clips. Occlusion only affects his hearing, not what the player hears.</td></tr>
+<tr><td>Scripted signature moments (one per night)</td><td><span class="tag-p">PLANNED</span></td><td>Not built.</td></tr>
+<tr><td>5–7 hour campaign and full playtest tuning</td><td><span class="tag-p">PLANNED</span></td><td>Current run is about 1–2 hours.</td></tr>
+<tr><td>Git LFS</td><td><span class="tag-a">ABANDONED</span></td><td>Not needed: without FMOD banks and Blender files the repo stayed small.</td></tr>
+</table>
+</section>
+
+<section>
+<h2>7. Design reasoning and lessons</h2>
+<h3>Why a blind enemy</h3>
+<p>Most chase-horror enemies punish being seen, which turns play into hiding behind walls. A blind hunter makes the player listen to their own actions instead. Because objectives are loud (forcing a cabinet is 25 m), the player has to choose how much noise each piece of evidence is worth. A skilled player throws a handbell to pull him away, forces the cabinet, and creeps off while he searches the wrong place.</p>
+<h3>Why one noise system</h3>
+<p>We built the noise bus before any level. One grey room, one Sexton and a few sound sources were enough to test whether the game was fun. Because everything uses the same <code>Emit(position, radius, kind)</code> call, adding the microphone later took one new noise kind rather than a new system. The hearing check is a single line: reach = radius × difficulty × 0.5<sup>walls</sup>.</p>
+<h3>Why we broke our own rule</h3>
+<p>The original design never showed the Sexton on a map. When we played it, it was too easy to die without knowing where he was or where to go next. We added a proximity warning, a minimap dot and evidence beacons, but kept them optional. This is a deliberate trade of purity for readability, and the setting lets players restore the original experience.</p>
+<h3>Technical challenge: the NavMesh that missed walls</h3>
+<p>On Nights 4 and 5 the Sexton walked through buildings or stood still. The NavMesh is baked at runtime after the town is generated, and two things went wrong: physics had not synced the newly created colliders before the bake, and Unity's <code>Destroy</code> is deferred to the end of the frame, so colliders we stripped were still baked. We fixed it with <code>Physics.SyncTransforms()</code> before baking and <code>DestroyImmediate</code> for build-time removals. We found it with an automated play-mode test that ran menu → boat → all five nights → ending in batch mode and saved screenshots.</p>
+<h3>Lessons</h3>
+<ul>
+<li><b>Show sound, don't only play it.</b> Captions with direction and distance fixed "unfair" deaths and helped accessibility.</li>
+<li><b>Give the hunter tells.</b> Slow and fast knocks made him scarier, because players saw their mistakes coming.</li>
+<li><b>Generating the town in code</b> let us move the shoreline each night with one number, but cost us hand-authored detail.</li>
+<li><b>Scope:</b> custom art and FMOD were the first things cut. In hindsight we should have planned the placeholder look from day one.</li>
+</ul>
+<figure><img src="img/photo.jpg" alt="Taking a photo"><figcaption><b>Figure 10.</b> The dinner-table photo scene in the Dunne house, Night 1: "a table set for six". In-game capture.</figcaption></figure>
+</section>
+
+<section class="brk">
+<h2>8. Team, contributions and credits</h2>
+<h3>Team</h3>
+<table>
+<tr><th>Member</th><th>Contributions</th></tr>
+<tr><td>Youdahe</td><td>The Sexton, the noise system and the player: the Sexton's AI and body animation (<code>SextonController</code>, <code>SextonBody</code>), noise pulses and hearing (<code>NoisePulse</code>, <code>NoiseDebugView</code>), Nell's movement, breath, hiding and lures (<code>PlayerController</code>, <code>HideSpot</code>, <code>Throwable</code>, <code>MudTracks</code>), the camera and lantern (<code>NellKit</code>), microphone input (<code>MicListener</code>), procedural audio (<code>ProceduralSounds</code>) and controls (<code>GameInput</code>).</td></tr>
+<tr><td>Ibraheem</td><td>The world, the five nights and the UI: town generation and props (<code>TownBuilder</code>, <code>TownObjects</code>, <code>Scenery</code>), campaign, story and endings (<code>Campaign</code>, <code>Story</code>, <code>NightDirector</code>), creatures (<code>Threats</code>), items and checkpoints (<code>Pickup</code>, <code>Interactables</code>), the HUD, menus, guide, minimap and How to Play (<code>HudController</code>, <code>Screens</code>, <code>PauseMenu</code>, <code>UiKit</code>, <code>Guide</code>, <code>Minimap</code>, <code>Instructions</code>, <code>Icons</code>), settings, startup and asset loading (<code>GameSettings</code>, <code>HushwaterBootstrap</code>, <code>HushwaterAssets</code>, <code>HushwaterAssetImport</code>).</td></tr>
+</table>
+<p>Both members wrote the original design document together.</p>
+<h3>Third-party assets</h3>
+<table>
+<tr><th>Asset</th><th>Source</th><th>Licence</th></tr>
+<tr><td>Models: Barrel 01, Gothic Cabinet 01, Hanging Picture Frame 01, Street Lamp 01, Wooden Crate 01</td><td>Poly Haven (polyhaven.com)</td><td>CC0</td></tr>
+<tr><td>Textures: Brown Mud 02, Roof Slates 02, Rusty Metal 02, Weathered Plank Siding, Worn Mossy Plaster Wall</td><td>Poly Haven (polyhaven.com)</td><td>CC0</td></tr>
+<tr><td>Font: Special Elite (Astigmatic)</td><td>Google Fonts</td><td>Apache 2.0</td></tr>
+<tr><td>Fonts: IM Fell English and IM Fell English SC (Igino Marini)</td><td>Google Fonts</td><td>SIL Open Font License</td></tr>
+<tr><td>Engine and packages: Unity 6, uGUI, built-in NavMesh</td><td>Unity Technologies</td><td>Unity licence</td></tr>
+</table>
+<p>Everything else, including all code, the town, the Sexton's body and animation, the icons and every sound effect, was made by the team.</p>
+<h3>Links</h3>
+<p>Repository: github.com/Youdahe123/dsa-project · Video: [VIDEO LINK]</p>
+</section>
+
+</body>
+</html>
